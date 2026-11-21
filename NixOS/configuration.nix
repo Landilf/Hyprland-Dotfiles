@@ -1,4 +1,4 @@
-{ config, pkgs, inputs, pkgs-unstable, system, lib, ... }:
+{ config, pkgs, inputs, pkgs-unstable, pkgs-heavy, system, lib, ... }:
 
 let
   sddmAstronautHyprlandKathTheme = pkgs.stdenvNoCC.mkDerivation {
@@ -17,7 +17,7 @@ let
   };
 
   # RPCS3 still expects the old wolfSSL ABI, so we wrap it in a tiny local package.
-  rpcs3WithWolfssl = pkgs.callPackage ./pkgs/rpcs3-with-wolfssl.nix { };
+  rpcs3WithWolfssl = pkgs-heavy.callPackage ./pkgs/rpcs3-with-wolfssl.nix { };
 
   # The current upstream AppImage uses DwarFS, which appimage-run cannot unpack.
   # Run it in Steam's FHS environment and provide libcom_err from e2fsprogs.
@@ -32,18 +32,30 @@ let
   };
 
   # Alpaca 9.2.5 imports pandas at startup, but its nixpkgs recipe omits it.
-  alpacaWithPandas = pkgs-unstable.alpaca.overridePythonAttrs (old: {
-    dependencies = (old.dependencies or [ ]) ++ [ pkgs-unstable.python3Packages.pandas ];
-    # Structured attributes preserve each list entry as one literal argument.
-    # Expand GTK's wrapper arguments in Bash after the GTK hook has populated them.
-    makeWrapperArgs = [ ];
-    preFixup = (old.preFixup or "") + ''
-      makeWrapperArgs+=(
-        "''${gappsWrapperArgs[@]}"
-        --prefix PATH : "${lib.makeBinPath [ pkgs-unstable.xdg-utils pkgs-unstable.ollama ]}"
-      )
-    '';
-  });
+  alpacaWithPandas =
+    (pkgs-unstable.alpaca.override {
+      python3Packages = pkgs-unstable.python3Packages.overrideScope (_: prev: {
+        speechrecognition = prev.speechrecognition.overridePythonAttrs (old: {
+          # These tests call the OpenAI API, unavailable in Nix build sandboxes.
+          disabledTests = (old.disabledTests or [ ]) ++ [
+            "test_transcribe_with_openai_whisper"
+            "test_transcribe_with_specified_language"
+            "test_transcribe_with_specified_prompt"
+          ];
+        });
+      });
+    }).overridePythonAttrs (old: {
+      dependencies = (old.dependencies or [ ]) ++ [ pkgs-unstable.python3Packages.pandas ];
+      # Structured attributes preserve each list entry as one literal argument.
+      # Expand GTK's wrapper arguments in Bash after the GTK hook has populated them.
+      makeWrapperArgs = [ ];
+      preFixup = (old.preFixup or "") + ''
+        makeWrapperArgs+=(
+          "''${gappsWrapperArgs[@]}"
+          --prefix PATH : "${lib.makeBinPath [ pkgs-unstable.xdg-utils pkgs-unstable.ollama ]}"
+        )
+      '';
+    });
 
   chatgptRegionGuard = pkgs.writeShellApplication {
     name = "chatgpt";
@@ -322,6 +334,9 @@ in
     binfmt = true;
   };
 
+  # Enable tmux to share persistent terminal sessions between the laptop and Shellink.
+  programs.tmux.enable = true;
+
   # Docker configuration
   virtualisation.docker = {
     enable = true;
@@ -419,6 +434,8 @@ in
     alsa.support32Bit = true;
     pulse.enable = true;
   };
+  # Avoid delaying shutdown for 90 seconds if PipeWire hangs while stopping.
+  systemd.user.services.pipewire.serviceConfig.TimeoutStopSec = "5s";
 
   # Display Manager
   services.displayManager.sddm = {
@@ -450,75 +467,82 @@ in
     "pnpm-10.29.2"
   ];
 
-  # System packages (only system-level stuff)
+  # System packages: groups are for organization; flake inputs control updates.
   environment.systemPackages = 
     (with pkgs-unstable; [
       alpacaWithPandas
+      antigravity-cli
       chatgptWithRegionGuard
       codex
       easyeffects
       freerdp
-      antigravity-cli
+      heroic
+      obsidian
       yandex-music
       zerotierone
     ])
+    # Gaming, emulators, and compatibility.
+    ++ (with pkgs; [
+      inputs.prism-cracked.packages.${config.nixpkgs.hostPlatform.system}.prismlauncher
+      appimage-run mangohud ppsspp-sdl-wayland protonplus protontricks
+      rpcs3Latest scanmem winetricks
+    ])
+    # Expensive local builds use the separately locked nixpkgs-heavy input.
+    ++ [ rpcs3WithWolfssl (pkgs-heavy.whisper-cpp.override { cudaSupport = true; }) ]
+    # Desktop integration, themes, and hardware tools.
     ++ (with pkgs; [
       inputs.matugen.packages.${config.nixpkgs.hostPlatform.system}.default
-      inputs.prism-cracked.packages.${config.nixpkgs.hostPlatform.system}.prismlauncher
       alsa-plugins
-      appimage-run
       asusctl
       baobab
       bluez
       bubblewrap
-      chromedriver
-      docker
-      docker-compose
       flameshot
       font-awesome
       xorg-server
-      fzf
       gnome-themes-extra
       kdePackages.kstatusnotifieritem
       kdePackages.qt6ct
-      killall
-      lazydocker
-      lazygit
       libnotify
-      librewolf
       libqalculate
       libsForQt5.qt5ct
       lolka
       localsend
-      mangohud
       mission-center
+      playerctl
+      powertop
+      sddm-astronaut
+      sddmAstronautHyprlandKathTheme
+      scrcpy
+      wayvnc
+      wev
+      xrandr
+    ])
+    # Media, downloads, and communication.
+    ++ (with pkgs; [
+      librewolf
+      shotcut
+      tenacity
+      transmission_4-gtk
+      yt-dlp
+    ])
+    # Development, containers, and command-line tools.
+    ++ (with pkgs; [
+      chromedriver
+      docker
+      docker-compose
+      fzf
+      killall
+      lazydocker
+      lazygit
       neo
       nix-search-tv
       nvd
       p7zip
       unrar
-      playerctl
-      powertop
-      ppsspp-sdl-wayland
-      protonplus
-      protontricks
-      rpcs3WithWolfssl
-      rpcs3Latest
-      sddm-astronaut
-      sddmAstronautHyprlandKathTheme
-      scanmem
-      scrcpy
-      shotcut
-      tenacity
-      transmission_4-gtk
+      tmux
       tree
       vim
-      wev
-      # GPU-accelerated local transcription on the NVIDIA GPU.
-      (whisper-cpp.override { cudaSupport = true; })
-      winetricks
-      xrandr
-      yt-dlp
     ]);
 
   # Codex CLI expects a system bubblewrap at /usr/bin/bwrap.

@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.05";
+    # Independently locked source for expensive-to-build packages.
+    nixpkgs-heavy.url = "github:nixos/nixpkgs?ref=nixos-26.05";
 
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
@@ -29,6 +31,10 @@
         system = "x86_64-linux";
         
         pkgs-unstable = import nixpkgs-unstable {
+          system = "x86_64-linux";
+          config.allowUnfree = true;
+        };
+        pkgs-heavy = import inputs.nixpkgs-heavy {
           system = "x86_64-linux";
           config.allowUnfree = true;
         };

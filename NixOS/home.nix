@@ -1,6 +1,23 @@
 { config, pkgs, inputs, ... }:
 
 	let
+    # Upstream Waybar fix for Hyprland's Lua IPC dispatch protocol.
+    waybarHyprlandLua = pkgs.waybar.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [
+        (pkgs.runCommand "waybar-hyprland-lua-backport.patch" {} ''
+          # The release lacks the upstream scroll handler and test fixtures.
+          # Keep the IPC implementation and workspace click changes.
+          awk '
+            /^diff --git / { skip = ($0 ~ /src\/modules\/hyprland\/workspaces.cpp/ || $0 ~ /test\/hyprland\/backend.cpp/) }
+            /^From [0-9a-f]+ Mon Sep/ { skip = 0 }
+            !skip { print }
+          ' ${pkgs.fetchurl {
+            url = "https://github.com/Alexays/Waybar/commit/05945748dccce28bf96d26d8f64a9e69a8dd49ba.patch";
+            sha256 = "10282gfhnb7bg2bykwy5fxj9lm2gdrnb2dr54j4zcm6h7wm4d1m2";
+          }} > "$out"
+        '')
+      ];
+    });
     jetbrainsVmOptions = pkgs.writeText "jetbrains.vmoptions" ''
       -javaagent:/home/landilf/ProgrammingSoftware/JetBrains/jetbra/ja-netfilter.jar=jetbrains 
       --add-opens=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED 
@@ -53,6 +70,15 @@
           done
         '';
 	    });
+
+    # WinApps launches FreeRDP on the host, outside the Docker VM. Keep a
+    # runaway RDP client from taking down the whole graphical session.
+    winappsRdpLimited = pkgs.writeShellScriptBin "winapps-rdp-limited" ''
+      exec ${pkgs.systemd}/bin/systemd-run --user --scope --quiet --collect \
+        --property=MemoryHigh=1G \
+        --property=MemoryMax=2G \
+        /run/current-system/sw/bin/xfreerdp "$@"
+    '';
 
     quickshellOverviewConfig = pkgs.writeText "quickshell-overview-config.json" (builtins.toJSON {
       appearance = {
@@ -124,6 +150,22 @@
     Type=Application
     Hidden=true
   '';
+
+  # Replace the manually-created launcher with a managed one. Its process is
+  # intentionally kept outside the Hyprland cgroup by winapps-rdp-limited.
+  xdg.dataFile."applications/windows.desktop" = {
+    force = true;
+    text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Windows
+      Exec=winapps-rdp-limited /v:127.0.0.1 /u:landilf /p:2891 /cert:ignore /auth-pkg-list:none,ntlm /sound /microphone /drive:home,/home/landilf /w:1920 /h:1080 /dynamic-resolution /wm-class:xfreerdp
+      Icon=windows
+      Terminal=false
+      Categories=Network;RemoteAccess;
+      StartupNotify=true
+    '';
+  };
 
   # Keep XDG downloads aligned with the existing English-named directory.
   # Home Manager makes user-dirs.dirs immutable, so locale updates cannot
@@ -315,12 +357,41 @@
 
         command codex $argv
       '';
+      nfu = ''
+      set -l flake_dir "$HOME/Hyprland-Dotfiles/NixOS"
+      set -l selected
+      if test (count $argv) -eq 0
+        set selected nixpkgs nixpkgs-unstable home-manager prism-cracked quickshell-overview matugen
+      else
+        for item in $argv
+          switch $item
+            case all
+              if test (count $argv) -ne 1
+                echo 'Используй nfu all отдельно.' >&2; return 2
+              end
+              command nix flake update --flake "$flake_dir"; return $status
+            case heavy rpcs3 whisper-cpp
+              set -a selected nixpkgs-heavy
+            case stable
+              set -a selected nixpkgs home-manager
+            case unstable
+              set -a selected nixpkgs-unstable
+            case nixpkgs nixpkgs-unstable nixpkgs-heavy home-manager prism-cracked quickshell-overview matugen
+              set -a selected $item
+            case '*'
+              echo "Неизвестная группа или flake input: $item" >&2
+              echo 'Доступны: stable, unstable, heavy, all, rpcs3, whisper-cpp и имена flake inputs.' >&2
+              return 2
+          end
+        end
+      end
+      command nix flake update --flake "$flake_dir" (string join \n $selected | sort -u)
+    '';
     };
     shellAliases = {
       adb = "~/ProgrammingSoftware/Android/Sdk/platform-tools/adb";
       nrs = "sudo nixos-rebuild switch --flake ~/Hyprland-Dotfiles/NixOS#nix-btw";
       nrb = "sudo nixos-rebuild boot --flake ~/Hyprland-Dotfiles/NixOS#nix-btw";
-      nfu = "nix flake update";
       nce = "vim ~/Hyprland-Dotfiles/NixOS/configuration.nix";
       nhe = "vim ~/Hyprland-Dotfiles/NixOS/home.nix";
       nfe = "vim ~/Hyprland-Dotfiles/NixOS/flake.nix";
@@ -453,8 +524,8 @@
   # User-specific packages
   home.packages = with pkgs; [
     (pkgs.callPackage ./pkgs/artcraft-launcher.nix { })
-    (pkgs.callPackage ./pkgs/schoolgame.nix { })
     (pkgs.callPackage ./pkgs/snowhush.nix { })
+    winappsRdpLimited
     # Local menu scripts need Python's standard library; project dependencies
     # live in the Jupyter and ReviewAnalyzer containers.
     python3
@@ -490,7 +561,6 @@
     gnome-clocks
     grim
     gthumb
-    heroic
     hypridle
     hyprlock
     hyprpicker
@@ -506,7 +576,6 @@
     nwg-dock-hyprland
     nwg-look
     obs-cmd
-    obsidian
     pamixer
     pavucontrol
     pycharmWrapped
@@ -523,7 +592,7 @@
     unimatrix
     wtype
     vscodium
-    waybar
+    waybarHyprlandLua
     wl-clip-persist
     wl-clipboard
     yazi

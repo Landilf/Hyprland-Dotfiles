@@ -80,6 +80,8 @@ hl.bind(main_mod .. " + SHIFT + S", workspaces.move_active_window_grid_relative(
 hl.bind(main_mod .. " + O", workspaces.focus("steam"))
 hl.bind(main_mod .. " + SHIFT + O", workspaces.move_active_window("steam"))
 hl.bind(main_mod .. " + W", hl.dsp.workspace.toggle_special(workspaces.special.magic)); hl.bind(main_mod .. " + SHIFT + W", hl.dsp.window.move({ workspace = workspaces.special_selector("magic") }))
+hl.bind(main_mod .. " + mouse_down", workspaces.focus_relative_on_active_monitor(-1))
+hl.bind(main_mod .. " + mouse_up", workspaces.focus_relative_on_active_monitor(1))
 hl.bind(main_mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true }); hl.bind(main_mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 local locked_repeating = { locked = true, repeating = true }
