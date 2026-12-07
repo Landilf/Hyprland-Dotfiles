@@ -10,6 +10,8 @@ ShellRoot {
     property string kind: "volume"
     property int value: 0
     property bool shown: false
+    property bool layoutShown: false
+    property string layoutName: ""
     property var palette: ({})
 
     function color(name, fallback) { return palette[name] || fallback; }
@@ -40,7 +42,50 @@ ShellRoot {
             hideTimer.restart();
         }
     }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "activelayout") return;
+            const parts = event.parse(2);
+            if (parts.length < 2 || !parts[1]) return;
+            root.layoutName = parts[1];
+            root.layoutShown = true;
+            layoutTimer.restart();
+        }
+    }
     Timer { id: hideTimer; interval: 1400; onTriggered: root.shown = false }
+    Timer { id: layoutTimer; interval: 1400; onTriggered: root.layoutShown = false }
+    PanelWindow {
+        screen: Quickshell.screens.find(s => Hyprland.monitorFor(s)?.id === Hyprland.focusedMonitor?.id) ?? Quickshell.screens[0]
+        anchors.bottom: true
+        margins.bottom: 42
+        implicitWidth: 310
+        implicitHeight: 76
+        exclusiveZone: 0
+        color: "transparent"
+        visible: root.layoutShown
+        WlrLayershell.namespace: "keyboard-layout-osd"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        Rectangle {
+            anchors.fill: parent
+            radius: 20
+            color: root.color("surface_container", "#1e2022")
+            border.width: 1
+            border.color: root.color("outline_variant", "#43474e")
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 14
+                Text { text: "󰌌"; color: root.color("primary", "#aac9f2"); font.family: "JetBrains Mono Nerd Font"; font.pixelSize: 24 }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Keyboard layout"; color: root.color("on_surface", "#e3e2e5"); font.pixelSize: 13; font.bold: true }
+                    Text { Layout.fillWidth: true; text: root.layoutName; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: 13; elide: Text.ElideRight; textFormat: Text.PlainText }
+                }
+            }
+        }
+    }
     PanelWindow {
         id: window
         screen: Quickshell.screens.find(s => Hyprland.monitorFor(s)?.id === Hyprland.focusedMonitor?.id) ?? Quickshell.screens[0]
@@ -83,12 +128,13 @@ ShellRoot {
                         Text { text: root.kind === "mic" ? (root.value ? "On" : "Off") : root.kind === "muted" ? "Muted" : root.value + "%"; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: 13 }
                     }
                     Rectangle {
+                        visible: root.kind !== "mic"
                         Layout.fillWidth: true
                         Layout.preferredHeight: 8
                         radius: 4
                         color: root.color("surface_container_highest", "#333537")
                         Rectangle {
-                            width: parent.width * (root.kind === "muted" ? 0 : root.kind === "mic" ? root.value : root.value / 100)
+                            width: parent.width * (root.kind === "muted" ? 0 : root.value / 100)
                             height: parent.height
                             radius: parent.radius
                             color: root.color("primary", "#aac9f2")

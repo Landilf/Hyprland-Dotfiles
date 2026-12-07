@@ -21,6 +21,13 @@ ShellRoot {
     readonly property var historyRows: makeHistoryRows(history)
     property var popup: null
     property bool centerOpen: false
+    onCenterOpenChanged: {
+        if (!centerOpen) return;
+        const groups = historyRows.filter(row => row.type === "group");
+        const collapsed = {};
+        for (const group of groups.slice(1)) collapsed[group.key] = true;
+        collapsedGroups = collapsed;
+    }
     property bool doNotDisturb: false
     onDoNotDisturbChanged: waybarRefresh.restart()
     property bool airplaneMode: false
@@ -89,6 +96,24 @@ ShellRoot {
         deletingIds = deletingIds.concat([id]);
         deleteTimer.restart();
     }
+    function openNotification(item) {
+        const normalize = value => (value || "").toLowerCase().replace(/\.desktop$/, "").trim();
+        const desktopId = normalize(item.desktopEntry);
+        const appName = normalize(item.app);
+        let entry = item.desktopEntry ? DesktopEntries.byId(item.desktopEntry.replace(/\.desktop$/i, "")) : null;
+        if (!entry && appName) {
+            const matches = DesktopEntries.applications.values.filter(e => normalize(e.name) === appName || normalize(e.id) === appName);
+            if (matches.length === 1) entry = matches[0];
+        }
+        const ids = [desktopId, entry ? normalize(entry.id) : "", entry ? normalize(entry.startupClass) : "", appName].filter(Boolean);
+        const window = ToplevelManager.toplevels.values.find(w => ids.includes(normalize(w.appId)));
+        if (window) window.activate();
+        else if (entry && !entry.runInTerminal) entry.execute();
+        else return false;
+        root.centerOpen = false;
+        root.popup = null;
+        return true;
+    }
     function loadColors(text) {
         const colors = {};
         const pattern = /@define-color\s+([\w-]+)\s+(#[0-9a-fA-F]{6,8})\s*;/g;
@@ -151,7 +176,8 @@ ShellRoot {
     NotificationServer {
         onNotification: function(notification) {
             const item = { id: notification.id, app: notification.appName, summary: notification.summary,
-                           body: notification.body, icon: notification.appIcon, time: Qt.formatTime(new Date(), "hh:mm") };
+                           body: notification.body, icon: notification.appIcon, desktopEntry: notification.desktopEntry,
+                           time: Qt.formatTime(new Date(), "hh:mm") };
             root.history = [item].concat(root.history.filter(n => n.id !== item.id)).slice(0, 100);
             if (!root.doNotDisturb) {
                 root.popup = item;
@@ -180,6 +206,7 @@ ShellRoot {
         }
     }
     PanelWindow {
+        id: popupWindow
         screen: Quickshell.screens.find(s => Hyprland.monitorFor(s)?.id === Hyprland.focusedMonitor?.id) ?? Quickshell.screens[0]
         anchors.top: true; anchors.right: true
         margins.top: root.outerGaps[0]; margins.right: root.outerGaps[1]
@@ -188,20 +215,69 @@ ShellRoot {
         visible: root.popup !== null && !root.centerOpen
         WlrLayershell.namespace: "notification-popup"
         WlrLayershell.layer: WlrLayer.Overlay
-        Rectangle {
-            anchors.fill: parent; radius: 18
-            color: root.color("surface_container", "#1e2022")
-            border.width: 1; border.color: root.color("outline_variant", "#43474e")
-            RowLayout {
-                anchors.fill: parent; anchors.margins: 16; spacing: 12
-                Image { id: popupIcon; Layout.preferredWidth: 36 * root.contentScale; Layout.preferredHeight: 36 * root.contentScale; source: root.popup ? root.iconSource(root.popup.icon) : ""; fillMode: Image.PreserveAspectFit; visible: status === Image.Ready }
-                Text { text: root.fallbackIcon(root.popup ? root.popup.icon : ""); visible: !popupIcon.visible; color: root.color("primary", "#aac9f2"); font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 24 / 14 }
-                ColumnLayout {
-                    Layout.fillWidth: true; spacing: 3
-                    Text { Layout.fillWidth: true; text: root.popup ? (root.popup.app || "Notification") : ""; color: root.color("primary", "#aac9f2"); font.pixelSize: root.textSize * 11 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
-                    Text { Layout.fillWidth: true; text: root.popup ? root.popup.summary : ""; color: root.color("on_surface", "#e3e2e5"); font.bold: true; font.pixelSize: root.textSize * 14 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
-                    Text { Layout.fillWidth: true; text: root.popup ? root.popup.body : ""; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 12 / 14; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+        Item {
+            anchors.fill: parent
+            clip: true
+            Rectangle {
+                id: popupCard
+                property real dragOffset: 0
+                x: dragOffset; width: parent.width; height: parent.height; radius: 18
+                Behavior on dragOffset { enabled: !popupMouse.pressed; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                color: root.color("surface_container", "#1e2022")
+                border.width: 1; border.color: root.color("outline_variant", "#43474e")
+                RowLayout {
+                    anchors.fill: parent; anchors.margins: 16; spacing: 12
+                    Image { id: popupIcon; Layout.preferredWidth: 36 * root.contentScale; Layout.preferredHeight: 36 * root.contentScale; source: root.popup ? root.iconSource(root.popup.icon) : ""; fillMode: Image.PreserveAspectFit; visible: status === Image.Ready }
+                    Text { text: root.fallbackIcon(root.popup ? root.popup.icon : ""); visible: !popupIcon.visible; color: root.color("primary", "#aac9f2"); font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 24 / 14 }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 3
+                        Text { Layout.fillWidth: true; text: root.popup ? (root.popup.app || "Notification") : ""; color: root.color("primary", "#aac9f2"); font.pixelSize: root.textSize * 11 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
+                        Text { Layout.fillWidth: true; text: root.popup ? root.popup.summary : ""; color: root.color("on_surface", "#e3e2e5"); font.bold: true; font.pixelSize: root.textSize * 14 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
+                        Text { Layout.fillWidth: true; text: root.popup ? root.popup.body : ""; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 12 / 14; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+                    }
                 }
+            }
+            MouseArea {
+                id: popupMouse
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                property real pressX: 0
+                property real pressY: 0
+                property bool moved: false
+                property var pressedId: null
+                onPressed: function(mouse) {
+                    pressX = mouse.x;
+                    pressY = mouse.y;
+                    moved = false;
+                    pressedId = root.popup ? root.popup.id : null;
+                    popupTimer.stop();
+                }
+                onPositionChanged: function(mouse) {
+                    if (pressed && (Math.abs(mouse.x - pressX) >= 10 || Math.abs(mouse.y - pressY) >= 10)) moved = true;
+                    if (pressed && root.popup && root.popup.id === pressedId)
+                        popupCard.dragOffset = Math.max(0, mouse.x - pressX);
+                }
+                onReleased: {
+                    if (root.popup && root.popup.id === pressedId) {
+                        if (popupCard.dragOffset >= popupWindow.width * 0.25)
+                            root.popup = null;
+                        else if (!moved && root.openNotification(root.popup))
+                            popupTimer.stop();
+                        else
+                            popupTimer.restart();
+                    }
+                    popupCard.dragOffset = 0;
+                    pressedId = null;
+                }
+                onCanceled: {
+                    popupCard.dragOffset = 0;
+                    pressedId = null;
+                    if (root.popup) popupTimer.restart();
+                }
+            }
+            Connections {
+                target: root
+                function onPopupChanged() { popupCard.dragOffset = 0; }
             }
         }
     }
@@ -336,8 +412,9 @@ ShellRoot {
                             Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.InCubic } }
                             Behavior on opacity { NumberAnimation { duration: 160 } }
                             color: root.color("surface_container", "#1e2022")
+                            MouseArea { anchors.fill: parent; onClicked: root.openNotification(notificationCard.row.item) }
                             RowLayout {
-                                id: content; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14; spacing: 12
+                                id: content; z: 1; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14; spacing: 12
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 4
                                     RowLayout {
