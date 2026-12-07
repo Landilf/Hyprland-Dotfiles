@@ -32,6 +32,8 @@ ShellRoot {
     onDoNotDisturbChanged: waybarRefresh.restart()
     property bool airplaneMode: false
     property bool airplaneKnown: false
+    property bool mousePresent: false
+    property var mouseBattery: null
     readonly property string airplaneScript: Quickshell.env("HOME") + "/.config/swaync/scripts/airplane-mode.sh"
     function refreshAirplane() { if (!airplaneState.running && !airplaneChange.running) airplaneState.running = true; }
     function toggleAirplane() {
@@ -173,6 +175,23 @@ ShellRoot {
         }
     }
     Timer { interval: 5000; repeat: true; running: root.centerOpen; triggeredOnStart: true; onTriggered: root.refreshAirplane() }
+    Process {
+        id: mouseBatteryProcess
+        command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/notifications/mouse-battery.py"]
+        stdout: StdioCollector { id: mouseBatteryOutput }
+        onExited: function(code) {
+            try {
+                if (code !== 0) throw new Error("battery reader exited with " + code);
+                const result = JSON.parse(mouseBatteryOutput.text);
+                root.mousePresent = result.present === true;
+                root.mouseBattery = Number.isInteger(result.percent) && result.percent >= 0 && result.percent <= 100 ? result.percent : null;
+            } catch (error) {
+                root.mouseBattery = null;
+                console.warn("Could not read mouse battery:", error);
+            }
+        }
+    }
+    Timer { interval: 30000; repeat: true; running: root.centerOpen; triggeredOnStart: true; onTriggered: { if (!mouseBatteryProcess.running) mouseBatteryProcess.running = true; } }
     NotificationServer {
         onNotification: function(notification) {
             const item = { id: notification.id, app: notification.appName, summary: notification.summary,
@@ -226,14 +245,14 @@ ShellRoot {
                 color: root.color("surface_container", "#1e2022")
                 border.width: 1; border.color: root.color("outline_variant", "#43474e")
                 RowLayout {
-                    anchors.fill: parent; anchors.margins: 16; spacing: 12
+                    anchors.fill: parent; anchors.margins: 12; spacing: 12
                     Image { id: popupIcon; Layout.preferredWidth: 36 * root.contentScale; Layout.preferredHeight: 36 * root.contentScale; source: root.popup ? root.iconSource(root.popup.icon) : ""; fillMode: Image.PreserveAspectFit; visible: status === Image.Ready }
                     Text { text: root.fallbackIcon(root.popup ? root.popup.icon : ""); visible: !popupIcon.visible; color: root.color("primary", "#aac9f2"); font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 24 / 14 }
                     ColumnLayout {
-                        Layout.fillWidth: true; spacing: 3
-                        Text { Layout.fillWidth: true; text: root.popup ? (root.popup.app || "Notification") : ""; color: root.color("primary", "#aac9f2"); font.pixelSize: root.textSize * 11 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
-                        Text { Layout.fillWidth: true; text: root.popup ? root.popup.summary : ""; color: root.color("on_surface", "#e3e2e5"); font.bold: true; font.pixelSize: root.textSize * 14 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
-                        Text { Layout.fillWidth: true; text: root.popup ? root.popup.body : ""; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 12 / 14; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+                        Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: 3
+                        Text { Layout.fillWidth: true; text: root.popup ? (root.popup.app || "Notification") : ""; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 13 / 14; elide: Text.ElideRight; textFormat: Text.PlainText }
+                        Text { Layout.fillWidth: true; text: root.popup ? root.popup.summary : ""; color: root.color("primary", "#aac9f2"); font.bold: true; font.pixelSize: root.textSize * 16 / 14; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                        Text { Layout.fillWidth: true; text: root.popup ? root.popup.body : ""; visible: text.length > 0; color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 12 / 14; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; textFormat: Text.PlainText }
                     }
                 }
             }
@@ -337,7 +356,16 @@ ShellRoot {
                         }
                     }
                 }
-                Text { text: "Bluetooth devices"; visible: Bluetooth.devices.values.some(device => device.connected); color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 13 / 14 }
+                Text { text: "Devices"; visible: root.mousePresent || Bluetooth.devices.values.some(device => device.connected); color: root.color("on_surface_variant", "#c3c6cf"); font.pixelSize: root.textSize * 13 / 14 }
+                RowLayout {
+                    visible: root.mousePresent
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: visible ? 30 * Math.max(1, root.contentScale) : 0
+                    spacing: 10
+                    Text { text: "󰍽"; Layout.preferredWidth: 24 * root.contentScale; horizontalAlignment: Text.AlignHCenter; font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 18 / 14; color: root.color("primary", "#aac9f2") }
+                    Text { Layout.fillWidth: true; text: "ARDOR GAMING Chimera"; font.pixelSize: root.textSize; color: root.color("on_surface", "#e3e2e5") }
+                    Text { text: root.mouseBattery === null ? "—" : root.mouseBattery + "%"; font.pixelSize: root.textSize; color: root.color("on_surface_variant", "#c3c6cf") }
+                }
                 Repeater {
                     model: Bluetooth.devices
                     RowLayout {

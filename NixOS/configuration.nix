@@ -596,6 +596,9 @@ in
 
   # Teevolution Terra
  services.udev.extraRules = ''
+    # ARDOR Chimera receiver: allow the active desktop user to read battery reports.
+    SUBSYSTEM=="hidraw", ATTRS{idVendor}=="25a7", ATTRS{idProduct}=="fa7c", GROUP="users", MODE="0660", TAG+="uaccess"
+
     # Teevolution Terra
     SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f523", MODE="0666", TAG+="uaccess"
     SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f522", MODE="0666", TAG+="uaccess" 
