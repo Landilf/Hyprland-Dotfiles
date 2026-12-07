@@ -9,13 +9,9 @@ if [ "$1" == "mic-mute" ]; then
     wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
     IS_MUTED=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q "MUTED" && echo "true" || echo "false")
     if [ "$IS_MUTED" == "true" ]; then
-        notify-send -e -h string:x-canonical-private-synchronous:mic \
-                    -u low -i microphone-sensitivity-muted-symbolic \
-                    -t 1000 "Mic Muted"
+        ~/.config/hypr/scripts/osd.sh mic 0
     else
-        notify-send -e -h string:x-canonical-private-synchronous:mic \
-                    -u low -i microphone-sensitivity-high-symbolic \
-                    -t 1000 "Mic Unmuted"
+        ~/.config/hypr/scripts/osd.sh mic 1
     fi
     exit 0
 fi
@@ -70,12 +66,7 @@ IS_MUTED=$(echo "$VOLUME_DATA" | grep -q "MUTED" && echo "true" || echo "false")
 
 # Notification logic
 if [ "$IS_MUTED" == "true" ]; then
-    notify-send -e -h string:x-canonical-private-synchronous:volume \
-                -u low -i audio-volume-muted-symbolic \
-                -t 1000 "Muted"
+    ~/.config/hypr/scripts/osd.sh muted "$NEW"
 else
-    notify-send -e -h string:x-canonical-private-synchronous:volume \
-                -h int:value:"$NEW" \
-                -u low -i audio-volume-high-symbolic \
-                -t 1000 "Volume: ${NEW}%"
+    ~/.config/hypr/scripts/osd.sh volume "$NEW"
 fi

@@ -11,24 +11,13 @@
                     },
 "custom/notifications": {
     "tooltip": true,
-    "format": "{icon}",
-    "format-icons": {
-      "notification": "󱅫",
-      "none": "󰂜",
-      "dnd-notification": "󰂠",
-      "dnd-none": "󰪓",
-      "inhibited-notification": "󰂛",
-      "inhibited-none": "󰪑",
-      "dnd-inhibited-notification": "󰂛",
-      "dnd-inhibited-none": "󰪑"
-    },
+    "format": "{}",
     "return-type": "json",
-    "exec-if": "which swaync-client",
-    "exec": "swaync-client -swb",
-    "on-click": "swaync-client -t -sw",
-    "on-click-right": "swaync-client -d -sw",
-    "on-click-middle": "swaync-client -R; swaync-client -rs",
-    "escape": true
+    "exec": "~/.config/waybar/scripts/notifications-status.sh",
+    "interval": 10,
+    "signal": 12,
+    "on-click": "qs ipc -p ~/.config/quickshell/notifications call center toggle",
+    "on-click-right": "qs ipc -p ~/.config/quickshell/notifications call center toggleDnd"
 	                     }, 
 "custom/kb_layout": {
   "tooltip": false,
@@ -144,7 +133,8 @@
   "format-connected": "󰂯",
   "format-disabled": "󰂲",
   "tooltip-format": "{controller_alias}\n{num_connections} Connected",
-  "tooltip-format-connected": "{controller_alias}\n{num_connections} Connected\n\n{device_alias}",
+  "tooltip-format-connected": "{controller_alias}\n{num_connections} Connected\n\n{device_enumerate}",
+  "tooltip-format-connected-battery": "{controller_alias}\n{num_connections} Connected\n\n{device_enumerate}",
   "tooltip-format-enumerate-connected": "{device_alias}",
   "tooltip-format-enumerate-connected-battery": "{device_alias}\t󰥄 {device_battery_percentage}%",
   "on-click": "hyprctl dispatch 'hl.dsp.exec_cmd(\"blueman-manager\", { float = true, size = { 879, 879 } })'",

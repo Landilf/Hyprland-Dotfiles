@@ -6,6 +6,8 @@ local commands = {
   "~/.config/nwg-dock-hyprland/launch.sh", "/run/current-system/sw/libexec/polkit-gnome-authentication-agent-1",
   "~/.config/hypr/scripts/kbd_adaptive_apply.sh", "[workspace special:magic silent] Throne",
   "qs -p ~/.config/quickshell/overview -n",
+  "qs -p ~/.config/quickshell/osd -n",
+  "systemctl --user stop swaync.service; qs -p ~/.config/quickshell/notifications -n",
 }
 hl.on("hyprland.start", function()
   hl.dispatch(hl.dsp.focus({ workspace = 1 }))

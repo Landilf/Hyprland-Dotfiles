@@ -1,5 +1,7 @@
 .hm-config.rasi
 .codex
+/.agents/
+/AGENTS.md
 .config/hypr/scripts/obs_cli.env
 .config/hypr/scripts/obs_cmd.env
 .config/hypr/scripts/obs_websocket.env

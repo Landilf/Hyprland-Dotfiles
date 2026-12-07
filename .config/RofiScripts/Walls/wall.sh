@@ -26,5 +26,4 @@ ln -sfn "$DIR/$selected" ~/.config/RofiScripts/Walls/Wall
 ln -sfn "$DIR/$selected" ~/.config/RofiScripts/WallpaperChanger/Wall
 ~/.config/hypr/scripts/kbd_adaptive_apply.sh || true
 
-swaync-client -rs
 ~/.config/nwg-dock-hyprland/launch.sh

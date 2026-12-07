@@ -21,5 +21,4 @@ ln -sfn "$selected" ~/.config/RofiScripts/WallpaperChanger/Wall
 echo "$selected" > "$LAST_WALLPAPER"
 ~/.config/hypr/scripts/kbd_adaptive_apply.sh || true
 
-swaync-client -rs
 ~/.config/nwg-dock-hyprland/launch.sh

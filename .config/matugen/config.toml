@@ -11,17 +11,14 @@ post_hook = 'pkill -SIGUSR2 waybar'
 [templates.swaync]
 input_path = '~/.config/matugen/templates/colors.css'
 output_path = '~/.config/colors/colors.css'
-post_hook = 'swaync-client -R; swaync-client -rs'
 
 [templates.swaync_airplane_off]
 input_path = '~/.config/matugen/templates/swaync-airplane-off.svg'
 output_path = '~/.config/colors/swaync-airplane-off.svg'
-post_hook = 'swaync-client -rs'
 
 [templates.swaync_airplane_on]
 input_path = '~/.config/matugen/templates/swaync-airplane-on.svg'
 output_path = '~/.config/colors/swaync-airplane-on.svg'
-post_hook = 'swaync-client -rs'
 
 [templates.hyprland]
 input_path = '~/.config/matugen/templates/hyprcolors.conf'
