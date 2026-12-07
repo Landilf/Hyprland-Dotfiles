@@ -1,6 +1,38 @@
-{ config, pkgs, inputs, pkgs-unstable, pkgs-heavy, system, lib, ... }:
+{ config, pkgs, inputs, pkgs-unstable, pkgs-heavy, pkgs-ollama, system, lib, ... }:
 
 let
+  heroicWithCacheRefresh = pkgs.symlinkJoin {
+    name = "heroic-with-cache-refresh-${pkgs-unstable.heroic.version}";
+    paths = [ pkgs-unstable.heroic ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/heroic" --run '
+        state="''${XDG_STATE_HOME:-$HOME/.local/state}/heroic-cache-version"
+        cache="''${XDG_CONFIG_HOME:-$HOME/.config}/heroic/Partitions/epic"
+        version="${pkgs-unstable.heroic}"
+        previous=$(${pkgs.coreutils}/bin/cat "$state" 2>/dev/null || true)
+        if [ "$previous" != "$version" ] && ! ${pkgs.procps}/bin/pgrep -f "[h]eroic-unwrapped-.*/share/heroic/resources/app.asar" >/dev/null; then
+          if ${pkgs.coreutils}/bin/rm -rf -- "$cache/Cache" "$cache/Code Cache" && ${pkgs.coreutils}/bin/mkdir -p -- "$(dirname "$state")"; then
+            printf "%s\n" "$version" > "$state"
+          fi
+        fi
+      '
+      if [ -L "$out/share/applications" ]; then
+        cp -rL --no-preserve=mode "$out/share/applications" "$out/share/applications.tmp"
+        rm "$out/share/applications"
+        mv "$out/share/applications.tmp" "$out/share/applications"
+      fi
+      chmod u+w "$out/share/applications"
+      for desktop in "$out"/share/applications/*.desktop; do
+        [ -e "$desktop" ] || continue
+        if [ -L "$desktop" ]; then
+          cp --remove-destination "$(readlink -f "$desktop")" "$desktop"
+        fi
+        chmod u+w "$desktop"
+        substituteInPlace "$desktop" --replace-fail "Exec=heroic " "Exec=$out/bin/heroic "
+      done
+    '';
+  };
   sddmAstronautHyprlandKathTheme = pkgs.stdenvNoCC.mkDerivation {
     pname = "sddm-astronaut-theme-hyprland-kath";
     version = "1";
@@ -52,7 +84,7 @@ let
       preFixup = (old.preFixup or "") + ''
         makeWrapperArgs+=(
           "''${gappsWrapperArgs[@]}"
-          --prefix PATH : "${lib.makeBinPath [ pkgs-unstable.xdg-utils pkgs-unstable.ollama ]}"
+          --prefix PATH : "${lib.makeBinPath [ pkgs-unstable.xdg-utils config.services.ollama.package ]}"
         )
       '';
     });
@@ -147,6 +179,8 @@ in
   networking.networkmanager.wifi.powersave = false;
   networking.firewall.enable = true;
   networking.firewall.trustedInterfaces = [ "docker0" "winapps0" "ztu7tomnvx" ];
+  # Discover wireless ADB devices via mDNS on the Wi-Fi interface.
+  networking.firewall.interfaces.wlp4s0.allowedUDPPorts = [ 5353 ];
   # LocalSend port exception
   networking.firewall.allowedTCPPorts = [ 53317 ];
   networking.firewall.allowedUDPPorts = [ 53317 ];
@@ -417,7 +451,7 @@ in
     models = "/var/lib/ollama/models";
     host = "0.0.0.0";
     openFirewall = true;
-    package = pkgs.ollama-cuda;
+    package = pkgs-ollama.ollama-cuda;
     environmentVariables = {
       OLLAMA_CONTEXT_LENGTH = "8192";
       OLLAMA_FLASH_ATTENTION = "1";
@@ -476,11 +510,11 @@ in
       codex
       easyeffects
       freerdp
-      heroic
       obsidian
       yandex-music
       zerotierone
     ])
+    ++ [ heroicWithCacheRefresh ]
     # Gaming, emulators, and compatibility.
     ++ (with pkgs; [
       inputs.prism-cracked.packages.${config.nixpkgs.hostPlatform.system}.prismlauncher

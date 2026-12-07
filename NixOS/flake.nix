@@ -5,6 +5,7 @@
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.05";
     # Independently locked source for expensive-to-build packages.
     nixpkgs-heavy.url = "github:nixos/nixpkgs?ref=nixos-26.05";
+    nixpkgs-ollama.url = "github:nixos/nixpkgs?ref=nixos-26.05";
 
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
@@ -35,6 +36,10 @@
           config.allowUnfree = true;
         };
         pkgs-heavy = import inputs.nixpkgs-heavy {
+          system = "x86_64-linux";
+          config.allowUnfree = true;
+        };
+        pkgs-ollama = import inputs.nixpkgs-ollama {
           system = "x86_64-linux";
           config.allowUnfree = true;
         };

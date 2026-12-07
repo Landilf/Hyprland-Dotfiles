@@ -370,13 +370,15 @@
                 echo 'Используй nfu all отдельно.' >&2; return 2
               end
               command nix flake update --flake "$flake_dir"; return $status
-            case heavy rpcs3 whisper-cpp
+            case heavy
+              set -a selected nixpkgs-heavy nixpkgs-ollama
+            case rpcs3 whisper-cpp
               set -a selected nixpkgs-heavy
             case stable
               set -a selected nixpkgs home-manager
             case unstable
               set -a selected nixpkgs-unstable
-            case nixpkgs nixpkgs-unstable nixpkgs-heavy home-manager prism-cracked quickshell-overview matugen
+            case nixpkgs nixpkgs-unstable nixpkgs-heavy nixpkgs-ollama home-manager prism-cracked quickshell-overview matugen
               set -a selected $item
             case '*'
               echo "Неизвестная группа или flake input: $item" >&2
