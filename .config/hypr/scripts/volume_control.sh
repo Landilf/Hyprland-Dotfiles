@@ -16,6 +16,10 @@ if [ "$1" == "mic-mute" ]; then
     exit 0
 fi
 
+# Drop overlapping repeats instead of executing a backlog after key release.
+exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/volume-control.lock"
+flock -n -x 9 || exit 0
+
 # When Easy Effects is the default sink, control the physical sink connected
 # to its playback filter. Resolve it on every press so device changes work.
 OUTPUT_TARGET=@DEFAULT_AUDIO_SINK@
@@ -41,18 +45,18 @@ fi
 if ! VOLUME_DATA=$(wpctl get-volume "$OUTPUT_TARGET"); then
     exit 1
 fi
-CURRENT=$(echo "$VOLUME_DATA" | awk '{print $2 * 100}' | cut -d. -f1)
+CURRENT=$(echo "$VOLUME_DATA" | awk '{print int($2 * 100 + 0.5)}')
 IS_MUTED=$(echo "$VOLUME_DATA" | grep -q "MUTED" && echo "true" || echo "false")
 
 if [ "$1" == "up" ]; then
     # Unmute if muted when raising volume
     [ "$IS_MUTED" == "true" ] && wpctl set-mute "$OUTPUT_TARGET" 0
 
-    NEW=$((CURRENT + STEP))
+    NEW=$(( (CURRENT / STEP + 1) * STEP ))
     [ $NEW -gt $MAX_VOLUME ] && NEW=$MAX_VOLUME
     wpctl set-volume "$OUTPUT_TARGET" "${NEW}%"
 elif [ "$1" == "down" ]; then
-    NEW=$((CURRENT - STEP))
+    NEW=$(( CURRENT > 0 ? (CURRENT - 1) / STEP * STEP : 0 ))
     [ $NEW -lt 0 ] && NEW=0
     wpctl set-volume "$OUTPUT_TARGET" "${NEW}%"
 elif [ "$1" == "mute" ]; then
@@ -63,6 +67,8 @@ fi
 VOLUME_DATA=$(wpctl get-volume "$OUTPUT_TARGET")
 NEW=$(echo "$VOLUME_DATA" | awk '{print int($2 * 100 + 0.5)}')
 IS_MUTED=$(echo "$VOLUME_DATA" | grep -q "MUTED" && echo "true" || echo "false")
+flock -u 9
+exec 9>&-
 
 # Notification logic
 if [ "$IS_MUTED" == "true" ]; then

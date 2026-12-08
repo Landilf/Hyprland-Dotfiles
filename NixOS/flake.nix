@@ -22,6 +22,12 @@
       url = "github:Shanu-Kumawat/quickshell-overview";
       flake = false;
     };
+
+    qs-vpets = {
+      url = "github:jesperls/qs-vpets";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs = inputs @ { self, nixpkgs, home-manager, nixpkgs-unstable, prism-cracked, ... }: {

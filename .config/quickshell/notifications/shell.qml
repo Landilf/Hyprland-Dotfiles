@@ -333,7 +333,7 @@ ShellRoot {
                             required property int index
                             Layout.fillWidth: true; Layout.preferredHeight: 40 * Math.max(1, root.contentScale); radius: 12
                             color: buttonMouse.containsMouse ? root.color("surface_container_highest", "#333537") : root.color("surface_container", "#1e2022")
-                            Text { anchors.centerIn: parent; text: parent.modelData; color: root.color("on_surface", "#e3e2e5"); font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 19 / 14 }
+                            Text { anchors.centerIn: parent; text: parent.modelData; color: root.color("primary", "#aac9f2"); font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 19 / 14 }
                             MouseArea { id: buttonMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.runButton(parent.index) }
                         }
                     }
@@ -345,7 +345,7 @@ ShellRoot {
                         required property int index
                         readonly property bool enabledState: index === 0 ? root.doNotDisturb : root.airplaneMode
                         Layout.fillWidth: true; Layout.preferredHeight: 38 * Math.max(1, root.contentScale); spacing: 12
-                        Text { Layout.preferredWidth: 24 * root.contentScale; horizontalAlignment: Text.AlignHCenter; text: modelData.icon; font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 19 / 14; color: root.color("on_surface", "#e3e2e5") }
+                        Text { Layout.preferredWidth: 24 * root.contentScale; horizontalAlignment: Text.AlignHCenter; text: modelData.icon; font.family: "JetBrains Mono Nerd Font"; font.pixelSize: root.textSize * 19 / 14; color: root.color("primary", "#aac9f2") }
                         Text { Layout.fillWidth: true; text: modelData.label; color: root.color("on_surface", "#e3e2e5"); font.pixelSize: root.textSize * 14 / 14 }
                         Rectangle {
                             Layout.preferredWidth: 48; Layout.preferredHeight: 26; radius: 13

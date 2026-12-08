@@ -1,6 +1,7 @@
 { config, pkgs, inputs, ... }:
 
 	let
+    qsVpets = pkgs.callPackage ./pkgs/qs-vpets.nix { qsVpetsInput = inputs.qs-vpets; };
     # Upstream Waybar fix for Hyprland's Lua IPC dispatch protocol.
     waybarHyprlandLua = pkgs.waybar.overrideAttrs (old: {
       patches = (old.patches or []) ++ [
@@ -118,7 +119,14 @@
 {
 
   imports = [
+    inputs.qs-vpets.homeModules.default
   ];
+
+  programs.qs-vpets = {
+    enable = true;
+    package = qsVpets;
+  };
+
 
   home.stateVersion = "25.11";
   home.username = "landilf";
@@ -361,7 +369,7 @@
       set -l flake_dir "$HOME/Hyprland-Dotfiles/NixOS"
       set -l selected
       if test (count $argv) -eq 0
-        set selected nixpkgs nixpkgs-unstable home-manager prism-cracked quickshell-overview matugen
+        set selected nixpkgs nixpkgs-unstable home-manager prism-cracked quickshell-overview qs-vpets matugen
       else
         for item in $argv
           switch $item
@@ -378,7 +386,7 @@
               set -a selected nixpkgs home-manager
             case unstable
               set -a selected nixpkgs-unstable
-            case nixpkgs nixpkgs-unstable nixpkgs-heavy nixpkgs-ollama home-manager prism-cracked quickshell-overview matugen
+            case nixpkgs nixpkgs-unstable nixpkgs-heavy nixpkgs-ollama home-manager prism-cracked quickshell-overview qs-vpets matugen
               set -a selected $item
             case '*'
               echo "Неизвестная группа или flake input: $item" >&2

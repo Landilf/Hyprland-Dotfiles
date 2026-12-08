@@ -169,6 +169,29 @@
         "type": "github"
       }
     },
+    "qs-vpets": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795544264,
+        "narHash": "sha256-8RSv+Zw6H9EclN1BGUf5bYsZEuILYiGqRiiSO5xet9E=",
+        "owner": "jesperls",
+        "repo": "qs-vpets",
+        "rev": "411b24391b38e51645ac7eaf6ffe579e83f165a1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jesperls",
+        "repo": "qs-vpets",
+        "type": "github"
+      }
+    },
     "quickshell-overview": {
       "flake": false,
       "locked": {
@@ -194,6 +217,7 @@
         "nixpkgs-ollama": "nixpkgs-ollama",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "prism-cracked": "prism-cracked",
+        "qs-vpets": "qs-vpets",
         "quickshell-overview": "quickshell-overview"
       }
     },
