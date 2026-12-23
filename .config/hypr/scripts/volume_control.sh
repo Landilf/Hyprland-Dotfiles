@@ -63,7 +63,9 @@ elif [ "$1" == "mute" ]; then
     wpctl set-mute "$OUTPUT_TARGET" toggle
 fi
 
-# Final fetch for notification
+# Let PipeWire publish the new hardware volume before reading it back. Keep the
+# lock until then so a repeated key event cannot act on the old value.
+sleep 0.05
 VOLUME_DATA=$(wpctl get-volume "$OUTPUT_TARGET")
 NEW=$(echo "$VOLUME_DATA" | awk '{print int($2 * 100 + 0.5)}')
 IS_MUTED=$(echo "$VOLUME_DATA" | grep -q "MUTED" && echo "true" || echo "false")
