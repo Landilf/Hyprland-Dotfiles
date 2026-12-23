@@ -51,23 +51,6 @@ stdenvNoCC.mkDerivation {
 
     ) { };
     qsVpets = pkgs.callPackage ./pkgs/qs-vpets.nix { qsVpetsInput = inputs.qs-vpets; };
-    # Upstream Waybar fix for Hyprland's Lua IPC dispatch protocol.
-    waybarHyprlandLua = pkgs.waybar.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [
-        (pkgs.runCommand "waybar-hyprland-lua-backport.patch" {} ''
-          # The release lacks the upstream scroll handler and test fixtures.
-          # Keep the IPC implementation and workspace click changes.
-          awk '
-            /^diff --git / { skip = ($0 ~ /src\/modules\/hyprland\/workspaces.cpp/ || $0 ~ /test\/hyprland\/backend.cpp/) }
-            /^From [0-9a-f]+ Mon Sep/ { skip = 0 }
-            !skip { print }
-          ' ${pkgs.fetchurl {
-            url = "https://github.com/Alexays/Waybar/commit/05945748dccce28bf96d26d8f64a9e69a8dd49ba.patch";
-            sha256 = "10282gfhnb7bg2bykwy5fxj9lm2gdrnb2dr54j4zcm6h7wm4d1m2";
-          }} > "$out"
-        '')
-      ];
-    });
     jetbrainsVmOptions = pkgs.writeText "jetbrains.vmoptions" ''
       -javaagent:/home/landilf/ProgrammingSoftware/JetBrains/jetbra/ja-netfilter.jar=jetbrains 
       --add-opens=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED 
@@ -76,7 +59,7 @@ stdenvNoCC.mkDerivation {
 
     # JetBrains IDEA wrapper
 	  ideaVersion = "2025.2.6.1";
-	  ideaUltimatePinned = pkgs.jetbrains.idea.overrideAttrs (_old: {
+	  ideaUltimatePinned = pkgs.intellij-idea.overrideAttrs (_old: {
 	    version = ideaVersion;
 	    src = pkgs.fetchurl {
 	      url = "https://download.jetbrains.com/idea/ideaIU-${ideaVersion}.tar.gz";
@@ -100,7 +83,7 @@ stdenvNoCC.mkDerivation {
 
 	  # JetBrains PyCharm wrapper
 	  pycharmVersion = "2025.2.6.1";
-	  pycharmPinned = pkgs.jetbrains.pycharm.overrideAttrs (_old: {
+	  pycharmPinned = pkgs.pycharm.overrideAttrs (_old: {
 	    version = pycharmVersion;
 	    src = pkgs.fetchurl {
 	      url = "https://download.jetbrains.com/python/pycharm-${pycharmVersion}.tar.gz";
@@ -652,7 +635,7 @@ stdenvNoCC.mkDerivation {
     unimatrix
     wtype
     vscodium
-    waybarHyprlandLua
+    waybar
     wl-clip-persist
     wl-clipboard
     yazi

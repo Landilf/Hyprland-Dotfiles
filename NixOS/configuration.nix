@@ -132,7 +132,7 @@ let
       mv "$out/share/throne/ThroneCore" "$out/share/throne/ThroneCore.real"
       cat > "$out/share/throne/ThroneCore" <<'EOF'
       #!${pkgs.runtimeShell}
-      exec /run/wrappers/bin/throne-core "$@"
+      exec /run/wrappers/bin/ThroneCore "$@"
       EOF
       chmod +x "$out/share/throne/ThroneCore"
     '';
@@ -170,7 +170,6 @@ in
   boot.kernelParams = [ "quiet" "splash" "boot.shell_on_fail" "loglevel=3" "rd.systemd.show_status=false" "rd.udev.log_level=0" "udev.log_priority=0" "resume=UUID=c0428711-04a3-4adf-998d-d88af1d26e71" ];
   boot.resumeDevice = "/dev/disk/by-uuid/c0428711-04a3-4adf-998d-d88af1d26e71";
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
   boot.initrd.kernelModules = [ "amdgpu" ];
 
   # Networking
@@ -253,7 +252,7 @@ in
     tunMode.enable = true;
   };
 
-  security.wrappers."throne-core".source = lib.mkForce "${throneWithWrappedCore}/share/throne/ThroneCore.real";
+  security.wrappers."ThroneCore".source = lib.mkForce "${throneWithWrappedCore}/share/throne/ThroneCore.real";
 
   # ZeroTierOne Settings
   services.zerotierone.enable = true;
@@ -448,7 +447,7 @@ in
   # Run local models through the discrete NVIDIA GPU when available.
   services.ollama = {
     enable = true;
-    models = "/var/lib/ollama/models";
+    modelsDir = "/var/lib/ollama/models";
     host = "0.0.0.0";
     openFirewall = true;
     package = pkgs-ollama.ollama-cuda;

@@ -2,14 +2,14 @@
   description = "NixOS with home-manager btw";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     # Independently locked source for expensive-to-build packages.
     nixpkgs-heavy.url = "github:nixos/nixpkgs?ref=nixos-26.05";
     nixpkgs-ollama.url = "github:nixos/nixpkgs?ref=nixos-26.05";
 
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     prism-cracked.url = "github:Diegiwg/PrismLauncher-Cracked";
