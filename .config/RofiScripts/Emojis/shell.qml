@@ -20,19 +20,32 @@ ShellRoot {
     property string selectedId: ""
     property string errorText: ""
     readonly property var categories: [
-        { key: "frequent", icon: "★", label: "Частые" },
-        { key: "smileys", icon: "😀", label: "Смайлы" },
-        { key: "people", icon: "👋", label: "Люди" },
-        { key: "animals", icon: "🐱", label: "Животные" },
-        { key: "nature", icon: "🌸", label: "Природа" },
-        { key: "food", icon: "🍕", label: "Еда" },
-        { key: "travel", icon: "🚗", label: "Места" },
-        { key: "activities", icon: "⚽", label: "Досуг" },
-        { key: "objects", icon: "💡", label: "Предметы" },
-        { key: "symbols", icon: "✅", label: "Символы" },
-        { key: "flags", icon: "🏳️", label: "Флаги" },
-        { key: "all", icon: "☷", label: "Все" }
+        { key: "frequent", icon: "★", label: "Frequent" },
+        { key: "smileys", icon: "😀", label: "Smileys" },
+        { key: "people", icon: "👋", label: "People" },
+        { key: "animals", icon: "🐱", label: "Animals" },
+        { key: "nature", icon: "🌸", label: "Nature" },
+        { key: "food", icon: "🍕", label: "Food" },
+        { key: "travel", icon: "🚗", label: "Travel" },
+        { key: "activities", icon: "⚽", label: "Activities" },
+        { key: "objects", icon: "💡", label: "Objects" },
+        { key: "symbols", icon: "✅", label: "Symbols" },
+        { key: "flags", icon: "🏳️", label: "Flags" },
+        { key: "all", icon: "☷", label: "All" }
     ]
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/colors/colors.css"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onTextChanged: {
+            const palette = {};
+            const pattern = /@define-color\s+([\w-]+)\s+(#[0-9a-fA-F]{6,8})\s*;/g;
+            let match;
+            while ((match = pattern.exec(text())) !== null) palette[match[1].replace(/_/g, "-")] = match[2];
+            if (Object.keys(palette).length) shell.colors = palette;
+        }
+    }
     function color(key, fallback) { return colors[key] || fallback; }
     function updateItems() {
         const query = search.text.toLowerCase().trim();
@@ -74,13 +87,12 @@ ShellRoot {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(dataCollector.text);
-                    shell.colors = data.palette;
                     shell.allItems = data.items;
                     shell.updateItems();
-                } catch (error) { shell.errorText = "Не удалось загрузить эмодзи"; }
+                } catch (error) { shell.errorText = "Could not load emoji"; }
             }
         }
-        onExited: function(code) { if (code !== 0) shell.errorText = "Не удалось загрузить эмодзи"; }
+        onExited: function(code) { if (code !== 0) shell.errorText = "Could not load emoji"; }
     }
     Process {
         id: selectProcess
@@ -88,7 +100,7 @@ ShellRoot {
             if (code === 0) {
                 Quickshell.execDetached(["python3", shell.backend, "type", shell.selectedId]);
                 Qt.quit();
-            } else shell.errorText = "Не удалось скопировать эмодзи";
+            } else shell.errorText = "Could not copy emoji";
         }
     }
     PanelWindow {
@@ -105,33 +117,32 @@ ShellRoot {
             anchors.fill: parent
             radius: 20
             color: shell.color("surface", "#121316")
-            border.width: 1
-            border.color: shell.color("outline-variant", "#43474e")
             ColumnLayout {
-                anchors.fill: parent; anchors.margins: 20; spacing: 12
+                anchors.fill: parent; anchors.margins: 26; spacing: 12
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Эмодзи"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 20; font.bold: true }
+                    Text { text: "Emoji"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 20; font.bold: true }
                     Item { Layout.fillWidth: true }
-                    Text { text: "Tab категории   ↑ ↓ ← → выбор   Enter вставить   Esc закрыть"; color: shell.color("on-surface-variant", "#c3c6cf"); font.pixelSize: 12 }
+                    Text { text: "Tab categories   ↑ ↓ ← → select   Enter insert   Esc close"; color: shell.color("on-surface-variant", "#c3c6cf"); font.pixelSize: 12 }
                     Rectangle {
                         Layout.preferredWidth: 76; Layout.preferredHeight: 32; radius: 10
                         color: backMouse.containsMouse ? shell.color("surface-container-highest", "#333537") : shell.color("surface-container", "#1e2022")
-                        Text { anchors.centerIn: parent; text: "← Меню"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 12 }
+                        Text { anchors.centerIn: parent; text: "← Menu"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 12 }
                         MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: shell.openLauncher() }
                     }
                 }
                 Rectangle {
-                    Layout.fillWidth: true; Layout.preferredHeight: 44; radius: 12
+                    Layout.fillWidth: true; Layout.preferredHeight: 60; radius: 12
                     color: shell.color("surface-container", "#1e2022")
-                    Text { id: searchIcon; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; font.pixelSize: 23; color: shell.color("primary", "#aac9f2") }
+                    Text { id: searchIcon; x: 14; anchors.verticalCenter: parent.verticalCenter; text: ""; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 28; color: shell.color("secondary", "#aac9f2") }
                     TextInput {
                         id: search
                         anchors.left: searchIcon.right; anchors.right: parent.right; anchors.leftMargin: 12; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                        color: shell.color("on-surface", "#e3e2e5"); selectionColor: shell.color("primary", "#aac9f2"); selectedTextColor: shell.color("on-primary", "#0d3253")
-                        font.pixelSize: 15; clip: true; focus: true
+                        color: shell.color("secondary", "#aac9f2"); selectionColor: shell.color("primary", "#aac9f2"); selectedTextColor: shell.color("on-primary", "#0d3253")
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22; clip: true; focus: true
+                        cursorDelegate: Item { width: 0 }
                         onTextChanged: shell.updateItems()
-                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !search.text; text: "Поиск по английскому названию"; color: shell.color("on-surface-variant", "#c3c6cf"); font.pixelSize: 15 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !search.text; text: "Search..."; color: shell.color("secondary", "#aac9f2"); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22 }
                         Keys.onPressed: function(event) {
                             if (event.key === Qt.Key_Escape || (event.key === Qt.Key_X && (event.modifiers & Qt.MetaModifier))) { Qt.quit(); event.accepted = true; }
                             else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Tab) { shell.changeCategory(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1); event.accepted = true; }
@@ -165,7 +176,7 @@ ShellRoot {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     Text {
                         anchors.centerIn: parent; visible: shell.visibleItems.length === 0
-                        text: search.text ? "Ничего не найдено" : "Здесь появятся часто используемые эмодзи"
+                        text: search.text ? "No results" : "Frequently used emoji will appear here"
                         color: shell.color("on-surface-variant", "#c3c6cf"); font.pixelSize: 15
                     }
                     GridView {

@@ -40,7 +40,7 @@ def entries():
             "id": clip_id,
             "order": len(items) + 1,
             "image": image,
-            "text": ("Изображение " + dimensions.group(1) if dimensions else "Изображение") if image else content,
+            "text": ("Image " + dimensions.group(1) if dimensions else "Image") if image else content,
             "search": content.casefold() + (" изображение картинка скриншот image screenshot" if image else ""),
         })
     return {"items": items, "palette": palette()}

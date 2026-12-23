@@ -309,7 +309,7 @@ stdenvNoCC.mkDerivation {
     };
   };
 
-  # Telegram override for rofi drun history/ranking.
+  # Keep a stable desktop entry for launcher history and ranking.
   # Keep the same desktop id, but disable DBus activation so launches are
   # tracked like a normal app entry.
   xdg.desktopEntries."org.telegram.desktop" = {
@@ -556,16 +556,10 @@ stdenvNoCC.mkDerivation {
       package = pkgs.nerd-fonts.jetbrains-mono;
     };
   };
-  programs.rofi = {
-    enable = true;
-    plugins = [ pkgs.rofi-calc ];
-    package = pkgs.rofi;
-    configPath = ".config/rofi/.hm-config.rasi";
-  };
-
   # User-specific packages
   home.packages = with pkgs; [
     flydigiLinux
+    qalculate-qt
     (pkgs.callPackage ./pkgs/artcraft-launcher.nix { })
     (pkgs.callPackage ./pkgs/snowhush.nix { })
     winappsRdpLimited

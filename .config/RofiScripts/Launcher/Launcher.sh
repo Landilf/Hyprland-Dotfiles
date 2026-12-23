@@ -1,33 +1,27 @@
-#! /bin/sh
+#!/usr/bin/env bash
+set -eu
 
-: "${LC_ALL:=C.UTF-8}"
-: "${LANG:=C.UTF-8}"
-export LC_ALL LANG
-
-chosen=$(
-	printf "%s\n" \
-		" Apps Launcher" \
-		"󰃬 Calculator" \
-		"󰅌 Clipboard" \
-		" Emojis" \
-		" Recording" \
-		" Settings" \
-		" System" \
-			| rofi -dmenu -i -selected-row 6 -config "$HOME/.config/RofiScripts/Launcher/L.rasi" -kb-move-char-back "" -kb-move-char-forward "" -kb-custom-1 "Left" -kb-accept-entry "Return,KP_Enter,Right"
-)
-rc=$?
-
-if [ "$rc" -eq 10 ]; then
-	exit 0
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+method=toggle
+args=()
+if [[ "${1:-}" == "--applications" ]]; then
+    method=toggleApplications
+elif [[ "${1:-}" == "--wallpapers" ]]; then
+    method=toggleWallpapers
+elif [[ "${1:-}" == "--power" ]]; then
+    method=togglePower
+elif [[ "${1:-}" == "--page" && -n "${2:-}" ]]; then
+    method=showPage
+    args=("$2")
 fi
-
-case "$chosen" in
-   " Apps Launcher") rofi -show drun -ml-row-left ScrollUp -ml-row-right ScrollDown -ml-row-up ScrollLeft -ml-row-down ScrollRight ;;
-   "󰃬 Calculator") ~/.config/RofiScripts/RofiCalc/Calc.sh ;;
-   "󰅌 Clipboard") ~/.config/RofiScripts/Clipboard/Clipboard.sh ;;
-   " Emojis") ~/.config/RofiScripts/Emojis/Emojis.sh ;;
-   " Recording") ~/.config/RofiScripts/Recording/Recording.sh ;;
-   " Settings") ~/.config/RofiScripts/Settings/Settings.sh ;;
-   " System") ~/.config/RofiScripts/SystemSettings/system.sh ;;
-   *) exit 1 ;;
-esac
+if qs ipc -p "$script_dir/shell.qml" call menu "$method" "${args[@]}" >/dev/null 2>&1; then
+    exit 0
+fi
+quickshell --daemonize --no-duplicate --path "$script_dir/shell.qml"
+for _ in {1..50}; do
+    if qs ipc -p "$script_dir/shell.qml" call menu "$method" "${args[@]}" >/dev/null 2>&1; then
+        exit 0
+    fi
+    sleep 0.05
+done
+exit 1

@@ -24,6 +24,19 @@ ShellRoot {
     readonly property string backend: Quickshell.env("CLIPBOARD_MENU_DIR") + "/Clipboard.py"
     readonly property string thumbDir: Quickshell.env("CLIPBOARD_MENU_TMP")
 
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/colors/colors.css"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onTextChanged: {
+            const palette = {};
+            const pattern = /@define-color\s+([\w-]+)\s+(#[0-9a-fA-F]{6,8})\s*;/g;
+            let match;
+            while ((match = pattern.exec(text())) !== null) palette[match[1].replace(/_/g, "-")] = match[2];
+            if (Object.keys(palette).length) shell.colors = palette;
+        }
+    }
     function color(name, fallback) { return colors[name] || fallback; }
 
     function filterItems() {
@@ -80,17 +93,16 @@ ShellRoot {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(dataCollector.text);
-                    shell.colors = data.palette;
                     shell.allItems = data.items;
                     shell.activeColumn = data.items.length && data.items[0].image ? "image" : "text";
                     shell.filterItems();
                 } catch (error) {
-                    shell.errorText = "Не удалось прочитать историю буфера";
+                    shell.errorText = "Could not read clipboard history";
                 }
             }
         }
         onExited: function(exitCode) {
-            if (exitCode !== 0) shell.errorText = "Не удалось прочитать историю буфера";
+            if (exitCode !== 0) shell.errorText = "Could not read clipboard history";
         }
     }
 
@@ -98,7 +110,7 @@ ShellRoot {
         id: copyProcess
         onExited: function(exitCode) {
             if (exitCode === 0) Qt.quit();
-            else shell.errorText = "Не удалось скопировать запись";
+            else shell.errorText = "Could not copy item";
         }
     }
 
@@ -110,7 +122,7 @@ ShellRoot {
                     .map((item, index) => Object.assign({}, item, { order: index + 1 }));
                 shell.filterItems();
             } else {
-                shell.errorText = "Не удалось удалить запись";
+                shell.errorText = "Could not delete item";
             }
             shell.pendingDeleteId = "";
         }
@@ -131,19 +143,17 @@ ShellRoot {
             anchors.fill: parent
             radius: 20
             color: shell.color("surface", "#121316")
-            border.width: 1
-            border.color: shell.color("outline-variant", "#43474e")
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 20
+                anchors.margins: 26
                 spacing: 12
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 12
                     Text {
-                        text: "Буфер обмена"
+                        text: "Clipboard"
                         font.family: "JetBrainsMono Nerd Font Propo"
                         font.pixelSize: 20
                         font.bold: true
@@ -151,42 +161,44 @@ ShellRoot {
                     }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: "← → столбец   ↑ ↓ выбор   Enter копировать   Esc закрыть"
+                        text: "← → column   ↑ ↓ select   Enter copy   Esc close"
                         font.pixelSize: 12
                         color: shell.color("on-surface-variant", "#c3c6cf")
                     }
                     Rectangle {
                         width: 76; height: 32; radius: 10
                         color: backMouse.containsMouse ? shell.color("surface-container-highest", "#333537") : shell.color("surface-container", "#1e2022")
-                        Text { anchors.centerIn: parent; text: "← Меню"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 12 }
+                        Text { anchors.centerIn: parent; text: "← Menu"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 12 }
                         MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: shell.openLauncher() }
                     }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 44
+                    Layout.preferredHeight: 60
                     radius: 12
                     color: shell.color("surface-container", "#1e2022")
-                    Text { id: searchIcon; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; font.pixelSize: 23; color: shell.color("primary", "#aac9f2") }
+                    Text { id: searchIcon; x: 14; anchors.verticalCenter: parent.verticalCenter; text: ""; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 28; color: shell.color("secondary", "#aac9f2") }
                     TextInput {
                         id: search
                         anchors.left: searchIcon.right; anchors.right: parent.right
                         anchors.leftMargin: 12; anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        color: shell.color("on-surface", "#e3e2e5")
+                        color: shell.color("secondary", "#aac9f2")
                         selectionColor: shell.color("primary", "#aac9f2")
                         selectedTextColor: shell.color("on-primary", "#0d3253")
-                        font.pixelSize: 15
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 22
+                        cursorDelegate: Item { width: 0 }
                         clip: true
                         focus: true
                         onTextChanged: shell.filterItems()
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !search.text
-                            text: "Поиск по буферу"
-                            color: shell.color("on-surface-variant", "#c3c6cf")
-                            font.pixelSize: 15
+                            text: "Search..."
+                            color: shell.color("secondary", "#aac9f2")
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
                         }
                         Keys.onPressed: function(event) {
                             if (event.key === Qt.Key_X && (event.modifiers & Qt.MetaModifier) && (event.modifiers & Qt.ShiftModifier)) { Qt.quit(); event.accepted = true; }
@@ -218,7 +230,7 @@ ShellRoot {
                         Layout.fillHeight: true
                         spacing: 8
                         Text {
-                            text: "ИЗОБРАЖЕНИЯ  ·  " + shell.images.length
+                            text: "IMAGES  ·  " + shell.images.length
                             color: shell.color("on-surface-variant", "#c3c6cf")
                             font.pixelSize: 11; font.bold: true; font.letterSpacing: 1
                         }
@@ -227,7 +239,7 @@ ShellRoot {
                             Text {
                                 anchors.centerIn: parent
                                 visible: shell.images.length === 0
-                                text: "Нет изображений"
+                                text: "No images"
                                 color: shell.color("on-surface-variant", "#c3c6cf")
                             }
                             ListView {
@@ -269,7 +281,7 @@ ShellRoot {
                                         anchors.bottom: parent.bottom; anchors.bottomMargin: 6
                                         width: lastImage.width + 14; height: 22; radius: 8
                                         color: shell.color("primary", "#aac9f2")
-                                        Text { id: lastImage; anchors.centerIn: parent; text: "Последнее"; color: shell.color("on-primary", "#0d3253"); font.pixelSize: 11; font.bold: true }
+                                        Text { id: lastImage; anchors.centerIn: parent; text: "Latest"; color: shell.color("on-primary", "#0d3253"); font.pixelSize: 11; font.bold: true }
                                     }
                                     MouseArea {
                                         anchors.fill: parent; hoverEnabled: true
@@ -283,7 +295,7 @@ ShellRoot {
                                         Text { anchors.centerIn: parent; text: "✕"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 16 }
                                         MouseArea { id: deleteImageMouse; anchors.fill: parent; hoverEnabled: true; onClicked: shell.deleteItem(imageCard.modelData) }
                                         ToolTip.visible: deleteImageMouse.containsMouse
-                                        ToolTip.text: "Удалить запись"
+                                        ToolTip.text: "Delete item"
                                     }
                                     Process {
                                         command: ["python3", shell.backend, "thumbnail", imageCard.modelData.id]
@@ -300,7 +312,7 @@ ShellRoot {
                     ColumnLayout {
                         Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
                         Text {
-                            text: "ТЕКСТ  ·  " + shell.texts.length
+                            text: "TEXT  ·  " + shell.texts.length
                             color: shell.color("on-surface-variant", "#c3c6cf")
                             font.pixelSize: 11; font.bold: true; font.letterSpacing: 1
                         }
@@ -309,7 +321,7 @@ ShellRoot {
                             Text {
                                 anchors.centerIn: parent
                                 visible: shell.texts.length === 0
-                                text: "Нет текстовых записей"
+                                text: "No text entries"
                                 color: shell.color("on-surface-variant", "#c3c6cf")
                             }
                             ListView {
@@ -334,7 +346,7 @@ ShellRoot {
                                         Text { text: "#" + textCard.modelData.order; color: shell.color("primary", "#aac9f2"); font.pixelSize: 11 }
                                         Text {
                                             Layout.fillWidth: true
-                                            text: textCard.modelData.text || "(пусто)"
+                                            text: textCard.modelData.text || "(empty)"
                                             color: shell.color("on-surface", "#e3e2e5")
                                             font.pixelSize: 13; elide: Text.ElideRight; maximumLineCount: 1
                                         }
@@ -342,7 +354,7 @@ ShellRoot {
                                             visible: textCard.modelData.order === 1
                                             Layout.preferredWidth: lastText.width + 14; Layout.preferredHeight: 22
                                             radius: 8; color: shell.color("primary", "#aac9f2")
-                                            Text { id: lastText; anchors.centerIn: parent; text: "Последнее"; color: shell.color("on-primary", "#0d3253"); font.pixelSize: 11; font.bold: true }
+                                            Text { id: lastText; anchors.centerIn: parent; text: "Latest"; color: shell.color("on-primary", "#0d3253"); font.pixelSize: 11; font.bold: true }
                                         }
                                     }
                                     MouseArea {
@@ -357,7 +369,7 @@ ShellRoot {
                                         Text { anchors.centerIn: parent; text: "✕"; color: shell.color("on-surface", "#e3e2e5"); font.pixelSize: 16 }
                                         MouseArea { id: deleteTextMouse; anchors.fill: parent; hoverEnabled: true; onClicked: shell.deleteItem(textCard.modelData) }
                                         ToolTip.visible: deleteTextMouse.containsMouse
-                                        ToolTip.text: "Удалить запись"
+                                        ToolTip.text: "Delete item"
                                     }
                                 }
                             }

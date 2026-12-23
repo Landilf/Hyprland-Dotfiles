@@ -95,31 +95,9 @@ apply_mode() {
 	set_kbd_brightness "$pre_brightness"
 }
 
-chosen=$(
-	printf "%s\n" \
-		"$back_label" \
-		"Breathe" \
-		"Pulse" \
-		"RainbowCycle" \
-		"RainbowWave" \
-		"Static" |
-		rofi -dmenu -i -selected-row 1 -config "$HOME/.config/RofiScripts/Launcher/L.rasi" -kb-move-char-back "" -kb-move-char-forward "" -kb-custom-1 "Left" -kb-accept-entry "Return,KP_Enter,Right"
-)
-rc=$?
-
-if [ "$rc" -eq 10 ]; then
-	"$back_cmd"
+if [ "${1:-}" = "--apply" ]; then
+	case "${2:-}" in Static|Breathe|Pulse|RainbowCycle|RainbowWave) apply_mode "$2" ;; *) exit 1 ;; esac
 	exit 0
 fi
 
-if [ "$rc" -ne 0 ] || [ -z "$chosen" ]; then
-	exit 0
-fi
-
-if [ "$chosen" = "$back_label" ]; then
-	"$back_cmd"
-	exit 0
-fi
-
-apply_mode "$chosen"
-exec "$0"
+exec "$HOME/.config/RofiScripts/Launcher/Launcher.sh" --page keyboard

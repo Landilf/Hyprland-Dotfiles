@@ -7,6 +7,7 @@ local commands = {
   "~/.config/hypr/scripts/kbd_adaptive_apply.sh", "[workspace special:magic silent] Throne",
   "qs -p ~/.config/quickshell/overview -n",
   "qs -p ~/.config/quickshell/osd -n",
+  "qs -p ~/.config/RofiScripts/Launcher/shell.qml -n",
   "systemctl --user stop swaync.service; qs -p ~/.config/quickshell/notifications -n",
 }
 hl.on("hyprland.start", function()
