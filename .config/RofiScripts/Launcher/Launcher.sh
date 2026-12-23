@@ -17,7 +17,7 @@ fi
 if qs ipc -p "$script_dir/shell.qml" call menu "$method" "${args[@]}" >/dev/null 2>&1; then
     exit 0
 fi
-quickshell --daemonize --no-duplicate --path "$script_dir/shell.qml"
+QS_ICON_THEME=Papirus-Black quickshell --daemonize --no-duplicate --path "$script_dir/shell.qml"
 for _ in {1..50}; do
     if qs ipc -p "$script_dir/shell.qml" call menu "$method" "${args[@]}" >/dev/null 2>&1; then
         exit 0

@@ -568,23 +568,45 @@ ShellRoot {
                 anchors.fill: parent; focus: true
                 Keys.onPressed: function(event) {
                     if (event.key === Qt.Key_Escape) root.menuOpen = false;
-                    else if (event.key === Qt.Key_Left) root.powerIndex = Math.max(0, root.powerIndex - 1);
-                    else if (event.key === Qt.Key_Right) root.powerIndex = Math.min(root.powerItems.length - 1, root.powerIndex + 1);
+                    else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        const now = Date.now();
+                        if (!event.isAutoRepeat || now - root.lastNavigationTime >= 60) {
+                            const delta = event.key === Qt.Key_Left || event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) ? -1 : 1;
+                            root.powerIndex = (root.powerIndex + delta + root.powerItems.length) % root.powerItems.length;
+                            root.lastNavigationTime = now;
+                        }
+                    }
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.choosePower(root.powerIndex);
                     else return;
                     event.accepted = true;
                 }
+                Rectangle {
+                    x: 24 + root.powerIndex * (width + powerRow.spacing); y: 24
+                    width: (powerFocus.width - 48 - 20) / 6; height: powerFocus.height - 48; radius: 18
+                    color: root.color("surface-container-highest", "#333537")
+                    Behavior on x { enabled: powerWindow.visible; NumberAnimation { duration: 140 } }
+                }
                 Row {
+                    id: powerRow
                     anchors.fill: parent; anchors.margins: 24; spacing: 4
                     Repeater {
                         model: root.powerItems
-                        delegate: Rectangle {
+                        delegate: Item {
                             required property var modelData
                             required property int index
-                            width: (powerFocus.width - 48 - 20) / 6; height: powerFocus.height - 48; radius: 18
-                            color: root.powerIndex === index ? root.color("surface-container-highest", "#333537") : "transparent"
+                            width: (powerFocus.width - 48 - 20) / 6; height: powerFocus.height - 48
                             Text { anchors.centerIn: parent; text: modelData.icon; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: Math.min(120, parent.width * 0.62); color: root.color("secondary", "#aac9f2") }
-                            MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: root.powerIndex = index; onClicked: root.choosePower(index) }
+                            MouseArea {
+                                anchors.fill: parent; hoverEnabled: true
+                                property point lastPointer: Qt.point(0, 0)
+                                onEntered: lastPointer = mapToGlobal(mouseX, mouseY)
+                                onPositionChanged: function(event) {
+                                    const pointer = mapToGlobal(event.x, event.y);
+                                    if (pointer.x !== lastPointer.x || pointer.y !== lastPointer.y) root.powerIndex = index;
+                                    lastPointer = pointer;
+                                }
+                                onClicked: root.choosePower(index)
+                            }
                         }
                     }
                 }
