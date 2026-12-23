@@ -32,6 +32,7 @@
  ],
 ///////////////////////////
  "include": [
+  "$XDG_RUNTIME_DIR/waybar-volume.json",
   "/home/landilf/.config/waybar/modules.jsonc",
 ],
 }
