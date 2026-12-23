@@ -1,6 +1,6 @@
 #! /bin/sh
 
-DIR="$HOME/Wallpapers"
+DIR="$HOME/Pictures/Wallpapers"
 LAST_WALLPAPER="$HOME/.config/RofiScripts/Walls/Last_Wallpaper.txt"
 
 files=("$DIR"/*)
@@ -21,5 +21,4 @@ ln -sfn "$selected" ~/.config/RofiScripts/WallpaperChanger/Wall
 echo "$selected" > "$LAST_WALLPAPER"
 ~/.config/hypr/scripts/kbd_adaptive_apply.sh || true
 
-swaync-client -rs
 ~/.config/nwg-dock-hyprland/launch.sh

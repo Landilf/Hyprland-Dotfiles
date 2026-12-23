@@ -31,5 +31,8 @@ systemctl --user is-active --quiet xdg-desktop-portal.service && break
   sleep 0.1
 done
 
+python3 "$HOME/.config/waybar/scripts/volume_output.py" --once
 "$waybar_bin" -l off >/dev/null 2>&1 &
+disown || true
+python3 "$HOME/.config/waybar/scripts/volume_output.py" --watch >/dev/null 2>&1 &
 disown || true

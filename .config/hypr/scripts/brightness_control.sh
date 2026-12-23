@@ -38,14 +38,9 @@ fi
 NEW_RAW=$(awk -v nr="$NEW_REL" -v m="$MIN_RAW" -v r="$RANGE_RAW" 'BEGIN { printf "%d", m + (nr * r / 100) + 0.5 }')
 
 # Set brightness
-brightnessctl set "$NEW_RAW"
+brightnessctl set "$NEW_RAW" || exit 1
 
 # Use exact step for OSD indicator
 RELATIVE=$NEW_REL
 
-# Use notify-send: reliable, no conflicts or errors
-notify-send -e -h string:x-canonical-private-synchronous:brightness \
-            -h int:value:"$RELATIVE" \
-            -u low \
-            -i display-brightness-symbolic \
-            -t 1000 "Brightness: $RELATIVE%"
+~/.config/hypr/scripts/osd.sh brightness "$RELATIVE"

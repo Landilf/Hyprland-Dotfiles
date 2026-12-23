@@ -11,24 +11,13 @@
                     },
 "custom/notifications": {
     "tooltip": true,
-    "format": "{icon}",
-    "format-icons": {
-      "notification": "󱅫",
-      "none": "󰂜",
-      "dnd-notification": "󰂠",
-      "dnd-none": "󰪓",
-      "inhibited-notification": "󰂛",
-      "inhibited-none": "󰪑",
-      "dnd-inhibited-notification": "󰂛",
-      "dnd-inhibited-none": "󰪑"
-    },
+    "format": "{}",
     "return-type": "json",
-    "exec-if": "which swaync-client",
-    "exec": "swaync-client -swb",
-    "on-click": "swaync-client -t -sw",
-    "on-click-right": "swaync-client -d -sw",
-    "on-click-middle": "swaync-client -R; swaync-client -rs",
-    "escape": true
+    "exec": "~/.config/waybar/scripts/notifications-status.sh",
+    "interval": 10,
+    "signal": 12,
+    "on-click": "qs ipc -p ~/.config/quickshell/notifications call center toggle",
+    "on-click-right": "qs ipc -p ~/.config/quickshell/notifications call center toggleDnd"
 	                     }, 
 "custom/kb_layout": {
   "tooltip": false,
@@ -50,6 +39,13 @@
   "max-length": 80,
   "icon": true,
   "icon-size": 24,
+},
+"custom/window_manage": {
+  "tooltip": false,
+  "format": "{}",
+  "exec-if": "bash -c 'test -s \"$XDG_RUNTIME_DIR/hypr-window-manage-mode\"'",
+  "exec": "bash -c 'cat \"$XDG_RUNTIME_DIR/hypr-window-manage-mode\"'",
+  "signal": 11,
 },
 "hyprland/workspaces": {
  "disable-scroll": true,
@@ -128,7 +124,7 @@
   "tooltip-format-ethernet": " {ifname}",
   "tooltip-format-disconnected": "󰤦 Disconnected!",
   "tooltip-format-disabled": "󰤦 Connection turned off!",
-  "on-click": "hyprctl dispatch exec '[float; size 879 879] kitty nmtui'",
+  "on-click": "hyprctl dispatch 'hl.dsp.exec_cmd(\"kitty nmtui\", { float = true, size = { 879, 879 } })'",
   "on-click-right": "setsid ~/.config/swaync/scripts/network.sh",
           },
 "bluetooth": {
@@ -137,10 +133,11 @@
   "format-connected": "󰂯",
   "format-disabled": "󰂲",
   "tooltip-format": "{controller_alias}\n{num_connections} Connected",
-  "tooltip-format-connected": "{controller_alias}\n{num_connections} Connected\n\n{device_alias}",
+  "tooltip-format-connected": "{controller_alias}\n{num_connections} Connected\n\n{device_enumerate}",
+  "tooltip-format-connected-battery": "{controller_alias}\n{num_connections} Connected\n\n{device_enumerate}",
   "tooltip-format-enumerate-connected": "{device_alias}",
   "tooltip-format-enumerate-connected-battery": "{device_alias}\t󰥄 {device_battery_percentage}%",
-  "on-click": "hyprctl dispatch exec '[float; size 879 879] blueman-manager'",
+  "on-click": "hyprctl dispatch 'hl.dsp.exec_cmd(\"blueman-manager\", { float = true, size = { 879, 879 } })'",
   "on-click-right": "setsid ~/.config/swaync/scripts/bluetooth.sh",
 },
 "custom/theme": {
@@ -157,15 +154,24 @@
               },
 "pulseaudio": {
   "tooltip": false,
-  "scroll-step": 5,
   "format": "{icon}",
   "format-muted": "󰟎",
 "format-icons": {
   "default": ["󰋋"]
                 },
-  "on-click": "pamixer -t",                        
-  "on-click-right": "hyprctl dispatch exec '[float; size 879 879] pavucontrol'",        
+  "on-click": "~/.config/hypr/scripts/volume_control.sh mute",
+  "on-scroll-up": "~/.config/hypr/scripts/volume_control.sh up",
+  "on-scroll-down": "~/.config/hypr/scripts/volume_control.sh down",
+  "on-click-right": "hyprctl dispatch 'hl.dsp.exec_cmd(\"pavucontrol\", { float = true, size = { 879, 879 } })'",
               }, 
+"custom/volume-disconnected": {
+  "format": "󰟎",
+  "tooltip": false,
+  "on-click": "~/.config/hypr/scripts/volume_control.sh mute",
+  "on-scroll-up": "~/.config/hypr/scripts/volume_control.sh up",
+  "on-scroll-down": "~/.config/hypr/scripts/volume_control.sh down",
+  "on-click-right": "hyprctl dispatch 'hl.dsp.exec_cmd(\"pavucontrol\", { float = true, size = { 879, 879 } })'",
+},
 "pulseaudio/slider": {
   "tooltip": false,
   "min": 0,
@@ -179,8 +185,7 @@
   "click-to-reveal": false,
  },
  "modules": [
-  "pulseaudio",
-  "pulseaudio/slider",
+  "custom/volume-disconnected",
             ],
 }, 
 "idle_inhibitor": {
@@ -211,7 +216,7 @@
     "interval": 3600,                     
     "exec": "checkupdates | wc -l",
     "exec-if": "exit 0",                  
-    "on-click": "hyprctl dispatch exec \"[float; size 879 879] kitty bash -c \\\"figlet SYSTEMUPDATE! && yay -Syu && pkill -SIGRTMIN+8 waybar\\\"\"",
+    "on-click": "hyprctl dispatch 'hl.dsp.exec_cmd([[kitty bash -c \"figlet SYSTEMUPDATE! && yay -Syu && pkill -SIGRTMIN+8 waybar\"]], { float = true, size = { 879, 879 } })'",
     "signal": 8,
     "tooltip-format": "{}  System package(s) ready for update" 
 },
