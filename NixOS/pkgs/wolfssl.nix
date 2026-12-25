@@ -1,16 +1,17 @@
-{ lib
-, stdenv
-, fetchFromGitHub
-, autoreconfHook
-, util-linux
-, openssl
-, cacert
-, variant ? "all"
-, extraConfigureFlags ? [ ]
-, enableARMCryptoExtensions ?
+{
+  lib,
+  stdenv,
+  fetchFromGitHub,
+  autoreconfHook,
+  util-linux,
+  openssl,
+  cacert,
+  variant ? "all",
+  extraConfigureFlags ? [ ],
+  enableARMCryptoExtensions ?
     stdenv.hostPlatform.isAarch64
-    && ((builtins.match "^.*\\+crypto.*$" stdenv.hostPlatform.gcc.arch) != null)
-, enableLto ? !(stdenv.hostPlatform.isStatic || stdenv.cc.isClang)
+    && ((builtins.match "^.*\\+crypto.*$" stdenv.hostPlatform.gcc.arch) != null),
+  enableLto ? !(stdenv.hostPlatform.isStatic || stdenv.cc.isClang),
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -41,7 +42,9 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   ++ [
     "--enable-bigcache"
-    "--enable-sp=yes${lib.optionalString (stdenv.hostPlatform.isx86_64 || stdenv.hostPlatform.isAarch) ",asm"}"
+    "--enable-sp=yes${
+      lib.optionalString (stdenv.hostPlatform.isx86_64 || stdenv.hostPlatform.isAarch) ",asm"
+    }"
     "--enable-sp-math-all"
     "--enable-harden"
   ]

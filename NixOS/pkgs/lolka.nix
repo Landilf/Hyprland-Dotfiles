@@ -1,23 +1,24 @@
-{ lib
-, stdenv
-, fetchurl
-, autoPatchelfHook
-, binutils
-, makeWrapper
-, alsa-lib
-, at-spi2-atk
-, gtk3
-, libappindicator-gtk3
-, libnotify
-, libpulseaudio
-, libsecret
-, libuuid
-, libXScrnSaver
-, libXtst
-, mesa
-, nss
-, pipewire
-, xdg-utils
+{
+  lib,
+  stdenv,
+  fetchurl,
+  autoPatchelfHook,
+  binutils,
+  makeWrapper,
+  alsa-lib,
+  at-spi2-atk,
+  gtk3,
+  libappindicator-gtk3,
+  libnotify,
+  libpulseaudio,
+  libsecret,
+  libuuid,
+  libXScrnSaver,
+  libXtst,
+  mesa,
+  nss,
+  pipewire,
+  xdg-utils,
 }:
 
 stdenv.mkDerivation (finalAttrs: {

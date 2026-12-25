@@ -1,5 +1,6 @@
-{ lib
-, pkgs
+{
+  lib,
+  pkgs,
 }:
 
 let
@@ -21,6 +22,11 @@ pkgs.symlinkJoin {
 
   postBuild = ''
     wrapProgram "$out/bin/rpcs3" \
-      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ rpcs3Patched wolfsslCompat ]}"
+      --prefix LD_LIBRARY_PATH : "${
+        lib.makeLibraryPath [
+          rpcs3Patched
+          wolfsslCompat
+        ]
+      }"
   '';
 }

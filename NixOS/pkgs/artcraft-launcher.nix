@@ -1,17 +1,18 @@
-{ lib
-, stdenv
-, fetchurl
-, autoPatchelfHook
-, makeWrapper
-, libglvnd
-, vulkan-loader
-, wayland
-, libxkbcommon
-, libx11
-, libxcursor
-, libxi
-, libxrandr
-, xdg-utils
+{
+  lib,
+  stdenv,
+  fetchurl,
+  autoPatchelfHook,
+  makeWrapper,
+  libglvnd,
+  vulkan-loader,
+  wayland,
+  libxkbcommon,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
+  xdg-utils,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -23,7 +24,10 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-Oamut3+FqwbWVUCxlPFYLsjCZSn34QqMnWwH/yGAtm0=";
   };
 
-  nativeBuildInputs = [ autoPatchelfHook makeWrapper ];
+  nativeBuildInputs = [
+    autoPatchelfHook
+    makeWrapper
+  ];
   buildInputs = [ stdenv.cc.cc.lib ];
   dontBuild = true;
 
@@ -39,17 +43,28 @@ stdenv.mkDerivation (finalAttrs: {
   # winit and the GPU backends load these libraries dynamically.
   postFixup = ''
     wrapProgram "$out/bin/artcraft-launcher" \
-      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [
-        libglvnd vulkan-loader wayland libxkbcommon
-        libx11 libxcursor libxi libxrandr
-      ]}" \
+      --prefix LD_LIBRARY_PATH : "${
+        lib.makeLibraryPath [
+          libglvnd
+          vulkan-loader
+          wayland
+          libxkbcommon
+          libx11
+          libxcursor
+          libxi
+          libxrandr
+        ]
+      }" \
       --prefix PATH : "${lib.makeBinPath [ xdg-utils ]}"
   '';
 
   meta = {
     description = "Install, update and launch apps from the Craft App Suite";
     homepage = "https://github.com/storytold/craft-launcher";
-    license = with lib.licenses; [ mit asl20 ];
+    license = with lib.licenses; [
+      mit
+      asl20
+    ];
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "artcraft-launcher";

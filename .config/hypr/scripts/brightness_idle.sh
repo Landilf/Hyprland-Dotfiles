@@ -22,7 +22,7 @@ case "$1" in
             # Calculate working max (your "100%")
             WORKING_MAX=$(( MAX_RAW * LIMIT_MAX_PC / 100 ))
             
-            # Calculate idle target (5% of working max)
+            # Calculate idle target (10% of working max, i.e. 5% of hardware max)
             IDLE_RAW=$(( WORKING_MAX * IDLE_FACTOR / 100 ))
 
             # Only dim if current brightness is above the idle threshold

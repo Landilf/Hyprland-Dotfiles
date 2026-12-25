@@ -30,35 +30,44 @@
     };
   };
 
-  outputs = inputs @ { self, nixpkgs, home-manager, nixpkgs-unstable, prism-cracked, ... }: {
-    nixosConfigurations.nix-btw = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      specialArgs = {
-        inherit inputs;
+  outputs =
+    inputs@{
+      self,
+      nixpkgs,
+      home-manager,
+      nixpkgs-unstable,
+      prism-cracked,
+      ...
+    }:
+    {
+      nixosConfigurations.nix-btw = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
-        
-        pkgs-unstable = import nixpkgs-unstable {
+        specialArgs = {
+          inherit inputs;
           system = "x86_64-linux";
-          config.allowUnfree = true;
-        };
-        pkgs-heavy = import inputs.nixpkgs-heavy {
-          system = "x86_64-linux";
-          config.allowUnfree = true;
-        };
-        pkgs-ollama = import inputs.nixpkgs-ollama {
-          system = "x86_64-linux";
-          config.allowUnfree = true;
-        };
-      };
 
-      modules = [ 
-        ./configuration.nix
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.extraSpecialArgs = { inherit inputs; };
-          home-manager.users.landilf = import ./home.nix;
-        }
-      ];
+          pkgs-unstable = import nixpkgs-unstable {
+            system = "x86_64-linux";
+            config.allowUnfree = true;
+          };
+          pkgs-heavy = import inputs.nixpkgs-heavy {
+            system = "x86_64-linux";
+            config.allowUnfree = true;
+          };
+          pkgs-ollama = import inputs.nixpkgs-ollama {
+            system = "x86_64-linux";
+            config.allowUnfree = true;
+          };
+        };
+
+        modules = [
+          ./configuration.nix
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.extraSpecialArgs = { inherit inputs; };
+            home-manager.users.landilf = import ./home.nix;
+          }
+        ];
+      };
     };
-  };
 }

@@ -6,10 +6,11 @@ if pgrep -x "slurp" > /dev/null; then
 fi
 
 # Create temporary image file
-temp_img="/tmp/ocr_capture.png"
+temp_img=$(mktemp --suffix=.png) || exit 1
+trap 'rm -f -- "$temp_img"' EXIT
 
 # Select region and capture screen
-if ! grim -g "$(slurp)" "$temp_img"; then
+if ! region=$(slurp) || ! grim -g "$region" "$temp_img"; then
     notify-send "OCR" "Screen capture cancelled"
     exit 1
 fi
@@ -22,17 +23,14 @@ if echo "$available_langs" | grep -q "rus"; then
     langs="rus+eng"
 fi
 
-# Perform OCR
-if tesseract "$temp_img" stdout -l "$langs" | wl-copy; then
-    text=$(wl-paste)
-    if [ -n "$text" ]; then
-        notify-send "OCR" "Text copied to clipboard" -i chat-history-symbolic
-    else
-        notify-send "OCR" "No text found in the image" -u critical
-    fi
-else
+if ! text=$(tesseract "$temp_img" stdout -l "$langs"); then
     notify-send "OCR" "Error during text recognition" -u critical
+    exit 1
+elif [[ -z "$text" ]]; then
+    notify-send "OCR" "No text found in the image" -u critical
+elif ! printf '%s\n' "$text" | wl-copy; then
+    notify-send "OCR" "Unable to copy text to clipboard" -u critical
+    exit 1
+else
+    notify-send "OCR" "Text copied to clipboard" -i chat-history-symbolic
 fi
-
-# Cleanup
-rm "$temp_img"
